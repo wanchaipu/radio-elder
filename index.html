@@ -10,44 +10,101 @@
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <style>
+/* --r = 1rem แต่ไม่เกิน 32px: ขยายตามขนาดตัวอักษรของเครื่องได้ถึง 200% โดยจอไม่พัง */
+:root{--r:min(1rem,32px);--n:min(calc(var(--r)*1.8),8vw);--cream:#f6f0e2;--green:#17352b;--ink:#14241e;--amber:#ffd366;
+  --l:max(16px,env(safe-area-inset-left));--rt:max(16px,env(safe-area-inset-right));color-scheme:only light}
 *{box-sizing:border-box;margin:0}
-html{-webkit-text-size-adjust:100%}
-body{font-family:"Noto Sans Thai Looped","Thonburi","Leelawadee UI",Tahoma,sans-serif;background:#f3f1e7;color:#14241e;line-height:1.45;padding-bottom:calc(230px + env(safe-area-inset-bottom))}
-main{max-width:900px;margin:auto;padding:20px 16px}
-h1{font-size:32px;margin-bottom:14px}
-h2{font-size:25px;margin:26px 0 10px}
-.list{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr))}
-button{font:inherit;color:inherit;cursor:pointer;border:0;touch-action:manipulation}
-button:focus-visible{outline:5px solid #e08a00;outline-offset:3px}
-.st{display:flex;align-items:center;gap:16px;width:100%;min-height:96px;padding:12px 16px;text-align:left;background:#fff;border:3px solid #b9c2b6;border-radius:16px}
-.st b{flex:0 0 88px;font-size:33px;line-height:1.1;text-align:center;color:#17523d}
-.st span{font-size:25px;font-weight:700;line-height:1.35}
+html{background:var(--cream);scroll-padding-bottom:calc(var(--r)*13)}
+/* iPhone/iPad: ใช้ขนาดตัวอักษรที่ตั้งไว้ในเครื่อง (Android ขยายให้เองเมื่อไม่ล็อก text-size-adjust) */
+@supports (-webkit-touch-callout:none){html{font:-apple-system-body;-webkit-text-size-adjust:100%}}
+body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;font-family:"Noto Sans Thai Looped","Thonburi","Leelawadee UI",Tahoma,sans-serif;font-size:var(--r);line-height:1.45;background:var(--cream);color:var(--ink)}
+header{background:var(--green);color:#fff;padding:calc(12px + env(safe-area-inset-top)) var(--rt) 12px var(--l)}
+header>*,.list,h2,#in{max-width:900px;margin-inline:auto}
+h1{font-size:min(calc(var(--r)*1.9),9.4vw);line-height:1.4}
+#more{font-size:min(calc(var(--r)*1.3),7vw);color:#f3e6c4}
+main{flex:1;padding:0 var(--rt) 40px var(--l)}
+h2{font-size:min(calc(var(--r)*1.5),9vw);color:#6b3410;margin-top:calc(var(--r)*1.2);margin-bottom:8px}
+.list{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,calc(var(--r)*22)),1fr))}
+
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:5px solid #b45f06;outline-offset:3px}
+#main:focus-visible{outline-color:#fff}
+button:active{transform:scale(.98)}
+
+.st{display:flex;align-items:stretch;width:100%;min-height:max(96px,calc(var(--r)*6));padding:0;overflow:hidden;text-align:left;background:#fff;border:3px solid #6f7f73;border-radius:18px}
+.st b{flex:none;width:calc(var(--n)*3.2);display:flex;align-items:center;justify-content:center;font-size:var(--n);line-height:1.4;background:#e3eadc;color:#17523d}
+.st span{flex:1;min-width:0;align-self:center;padding:8px 12px;font-size:min(calc(var(--r)*1.55),11.5vw);font-weight:700;line-height:1.4;overflow-wrap:anywhere}
+.st i,#msg i{display:inline-block;max-width:100%;font-style:normal}
+/* สถานะเขียนเป็นคำบนการ์ด ไม่พึ่งสีอย่างเดียว */
+.st span::after{display:block;font-size:min(calc(var(--r)*1.2),9vw);line-height:1.4}
+.st[data-state=loading] span::after{content:"กำลังเปิด"}
+.st[data-state=playing] span::after{content:"กำลังเล่นอยู่"}
+.st[data-state=retry] span::after{content:"กำลังต่อใหม่"}
+.st[data-state=error] span::after{content:"เปิดไม่ได้ตอนนี้";color:#a1160c}
+.st[data-state=error]{border-color:#a1160c}
 .st[aria-pressed=true]{background:#17523d;border-color:#17523d;color:#fff}
-.st[aria-pressed=true] b{color:#ffd366}
-#bar{position:fixed;inset:auto 0 0;background:#17352b;color:#fff;padding:14px 16px calc(14px + env(safe-area-inset-bottom))}
-#in{max-width:868px;margin:auto}
-#msg{font-size:23px;font-weight:700;min-height:68px;display:flex;flex-direction:column;justify-content:center}
-#msg small{font-size:20px;font-weight:400;color:#dbe6dd}
-.row{display:flex;gap:10px;margin-top:10px}
-#main{flex:1;min-height:92px;border-radius:16px;font-size:32px;font-weight:700;background:#ffd366;color:#14241e}
-#main.stop{background:#c4281c;color:#fff}
-.vol{flex:0 0 84px;border-radius:16px;background:#fff;color:#14241e;font-size:20px;font-weight:700;line-height:1.2}
-.vol i{display:block;font-style:normal;font-size:36px;line-height:1}
-[hidden]{display:none!important}
+.st[aria-pressed=true] b{background:var(--amber);color:var(--ink)}
+
+/* sticky แทน fixed: แถบล่างสูงเท่าไรก็ไม่บังสถานีสุดท้าย */
+#bar{position:sticky;bottom:0;z-index:1;background:var(--green);color:#fff;padding:12px var(--rt) calc(14px + env(safe-area-inset-bottom)) var(--l)}
+/* เงาจาง = ข้างล่างยังมีอีก; พอเลื่อนสุดจะทับพื้นว่างจึงหายไปเอง */
+#bar::before{content:"";position:absolute;inset:auto 0 100%;height:32px;background:linear-gradient(to top,var(--cream),rgba(246,240,226,0));pointer-events:none}
+#now{display:flex;align-items:center;gap:14px}
+#now svg{display:none;flex:none;width:min(calc(var(--r)*3),14vw);height:auto;color:var(--amber)}
+#bar[data-state=loading] .i-loading,#bar[data-state=playing] .i-playing,#bar[data-state=retry] .i-retry,#bar[data-state=error] .i-error{display:block}
+#msg{flex:1;min-width:0;min-height:calc(var(--r)*4);display:flex;flex-direction:column;justify-content:center;font-size:min(calc(var(--r)*1.55),5.6vh,9vw);font-weight:700;line-height:1.4;overflow-wrap:anywhere}
+#msg small{font-size:min(calc(var(--r)*1.3),4.4vh,7vw);font-weight:400;color:#f3e6c4}
+#main{display:flex;align-items:center;justify-content:center;gap:.5em;width:100%;min-height:88px;margin-top:10px;padding:8px 16px;border:4px solid var(--amber);border-radius:20px;font-size:min(calc(var(--r)*2.2),8vh);font-weight:700;line-height:1.4;background:var(--amber);color:var(--ink)}
+#main::before{content:"";flex:none;width:.8em;height:.9em;background:currentColor;clip-path:polygon(0 0,100% 50%,0 100%)}
+#main.stop{background:#b3261e;color:#fff;border-color:#fff}
+#main.stop::before{width:.75em;height:.75em;clip-path:none}
+
+/* มือถือแนวนอน: สถานีซ้าย ปุ่มขวา */
+@media (orientation:landscape) and (max-height:500px){
+  body{display:grid;grid-template-columns:minmax(0,1fr) 42%;grid-template-rows:auto 1fr}
+  header,main{grid-column:1;padding-right:16px}
+  #bar{grid-column:2;grid-row:1/3;top:0;bottom:auto;align-self:start;height:100vh;height:100dvh;padding:calc(12px + env(safe-area-inset-top)) var(--rt) calc(14px + env(safe-area-inset-bottom)) 16px}
+  #bar::before{display:none}
+  #in{height:100%;display:flex;flex-direction:column}
+  #main{flex:1}
+  .st span{font-size:min(calc(var(--r)*1.55),6vw)}
+  #msg{font-size:min(calc(var(--r)*1.55),9vh)}
+  #msg small{font-size:min(calc(var(--r)*1.3),7.5vh)}
+  #main{font-size:min(calc(var(--r)*2.2),16vh)}
+  html{scroll-padding-bottom:16px}
+}
+@media (prefers-reduced-motion:no-preference){
+  .i-playing path{transform-box:fill-box;transform-origin:bottom;animation:beat 1.6s ease-in-out infinite alternate}
+  .i-playing path:nth-child(2){animation-delay:-.7s}
+  .i-playing path:nth-child(3){animation-delay:-1.2s}
+  .i-loading circle{animation:dot 1.5s ease-in-out infinite}
+  .i-loading circle:nth-child(2){animation-delay:.25s}
+  .i-loading circle:nth-child(3){animation-delay:.5s}
+  .i-retry{animation:turn 2.4s linear infinite}
+}
+@media (prefers-reduced-motion:reduce){button:active{transform:none}}
+@keyframes beat{from{transform:scaleY(.45)}to{transform:scaleY(1)}}
+@keyframes dot{0%,70%,100%{opacity:1}35%{opacity:.25}}
+@keyframes turn{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
-<main>
+<header>
 <h1>แตะสถานีที่อยากฟัง</h1>
+<p id="more"></p>
+</header>
+<main>
 <div id="groups"></div>
 </main>
 <div id="bar"><div id="in">
-  <div id="msg" role="status" aria-live="polite"></div>
-  <div class="row">
-    <button class="vol" id="down"><i>−</i>เบาลง</button>
-    <button id="main"></button>
-    <button class="vol" id="up"><i>+</i>ดังขึ้น</button>
+  <div id="now">
+    <svg class="i-loading" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="4" cy="12" r="3"/><circle cx="12" cy="12" r="3"/><circle cx="20" cy="12" r="3"/></svg>
+    <svg class="i-playing" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 9h5v13H2z"/><path d="M9.5 2h5v20h-5z"/><path d="M17 6h5v16h-5z"/></svg>
+    <svg class="i-retry" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20.5 1.5v6h-6" stroke-linejoin="round"/></svg>
+    <svg class="i-error" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1 23.5 22H.5z"/><path stroke="#17352b" stroke-width="2.6" d="M12 8.5v6.5M12 17v2.6"/></svg>
+    <div id="msg" role="status" aria-live="polite"></div>
   </div>
+  <button id="main"></button>
 </div></div>
 <audio id="au" preload="none"></audio>
 <script src="hls.min.js"></script>
@@ -59,24 +116,37 @@ button:focus-visible{outline:5px solid #e08a00;outline-offset:3px}
   function load(k){try{return localStorage.getItem(k)}catch(e){return null}}
   function save(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 
+  // ตัดบรรทัดตรงช่องว่างก่อน ไม่ฉีกกลางคำ (เช่น เอ|เอ็ม)
+  function label(el,name){
+    el.textContent='';
+    name.split(' ').forEach(function(w,i){
+      var p=document.createElement('i'); p.textContent=w;
+      if(i)el.append(' '); el.append(p);
+    });
+  }
   STATIONS.forEach(function(g){
     var h=document.createElement('h2'), l=document.createElement('div');
     h.textContent=g.group; l.className='list';
     g.items.forEach(function(s){
       all.push(s);
       var b=document.createElement('button'), n=document.createElement('b'), t=document.createElement('span');
-      b.className='st'; n.textContent=s.no; t.textContent=s.name;
+      b.className='st'; n.textContent=s.no; label(t,s.name);
       b.append(n,t); b.onclick=function(){play(s)}; s.el=b; l.append(b);
     });
     $('groups').append(h,l);
   });
+  $('more').textContent='มี '+all.length+' สถานี เลื่อนดูข้างล่างได้';
   var cur=all.find(function(s){return s.id===load('radio_last')})||all[0];
 
   function render(){
-    all.forEach(function(s){s.el.setAttribute('aria-pressed', String(wanted&&s===cur))});
-    var sub={idle:'กดปุ่มสีเหลืองเพื่อฟัง',loading:'กำลังเปิด รอสักครู่',playing:'กำลังเล่นอยู่',
+    all.forEach(function(s){
+      s.el.setAttribute('aria-pressed', String(wanted&&s===cur));
+      s.el.dataset.state=s===cur?state:'idle';
+    });
+    $('bar').dataset.state=state;
+    var sub={idle:'กดปุ่ม ฟัง ข้างล่างนี้',loading:'กำลังเปิด รอสักครู่',playing:'กำลังเล่นอยู่',
              retry:'สัญญาณขาด กำลังต่อให้ใหม่',error:'ช่องนี้เปิดไม่ได้ตอนนี้ ลองช่องอื่นก่อน'}[state];
-    $('msg').textContent=cur.name;
+    var nm=document.createElement('div'); label(nm,cur.name); $('msg').replaceChildren(nm);
     var sm=document.createElement('small'); sm.textContent=sub; $('msg').append(sm);
     $('main').textContent=wanted?'หยุด':'ฟัง';
     $('main').className=wanted?'stop':'';
@@ -130,15 +200,12 @@ button:focus-visible{outline:5px solid #e08a00;outline-offset:3px}
     navigator.mediaSession.setActionHandler('pause',stop);
   }
 
-  $('main').onclick=function(){wanted?stop():play(cur)};
-  // iPhone ไม่ให้เว็บปรับเสียง ซ่อนปุ่มไว้ ใช้ปุ่มข้างเครื่องแทน
-  au.volume=.5;
-  if(/iP(hone|ad|od)/.test(navigator.userAgent)||(apple&&navigator.maxTouchPoints>1)||au.volume!==.5){$('up').hidden=$('down').hidden=true}
-  else{
-    var v=parseFloat(load('radio_vol')); au.volume=v>=.2&&v<=1?v:1;
-    var ch=function(d){au.volume=Math.max(.2,Math.min(1,Math.round((au.volume+d)*10)/10));save('radio_vol',au.volume)};
-    $('up').onclick=function(){ch(.2)}; $('down').onclick=function(){ch(-.2)};
-  }
+  // มือสั่นกดเบิ้ล: ไม่นับการกดซ้ำภายใน 0.6 วินาที
+  var lastTap=0;
+  $('main').onclick=function(){
+    var n=Date.now(), dbl=n-lastTap<600; lastTap=n;
+    if(!dbl){wanted?stop():play(cur)}
+  };
   render();
 })();
 </script>
