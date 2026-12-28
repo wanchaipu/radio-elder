@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>วิทยุของบ้านเรา</title>
+<meta name="theme-color" content="#17352b">
+<meta name="apple-mobile-web-app-title" content="วิทยุ">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+*{box-sizing:border-box;margin:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:"Noto Sans Thai Looped","Thonburi","Leelawadee UI",Tahoma,sans-serif;background:#f3f1e7;color:#14241e;line-height:1.45;padding-bottom:calc(230px + env(safe-area-inset-bottom))}
+main{max-width:900px;margin:auto;padding:20px 16px}
+h1{font-size:32px;margin-bottom:14px}
+h2{font-size:25px;margin:26px 0 10px}
+.list{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr))}
+button{font:inherit;color:inherit;cursor:pointer;border:0;touch-action:manipulation}
+button:focus-visible{outline:5px solid #e08a00;outline-offset:3px}
+.st{display:flex;align-items:center;gap:16px;width:100%;min-height:96px;padding:12px 16px;text-align:left;background:#fff;border:3px solid #b9c2b6;border-radius:16px}
+.st b{flex:0 0 88px;font-size:33px;line-height:1.1;text-align:center;color:#17523d}
+.st span{font-size:25px;font-weight:700;line-height:1.35}
+.st[aria-pressed=true]{background:#17523d;border-color:#17523d;color:#fff}
+.st[aria-pressed=true] b{color:#ffd366}
+#bar{position:fixed;inset:auto 0 0;background:#17352b;color:#fff;padding:14px 16px calc(14px + env(safe-area-inset-bottom))}
+#in{max-width:868px;margin:auto}
+#msg{font-size:23px;font-weight:700;min-height:68px;display:flex;flex-direction:column;justify-content:center}
+#msg small{font-size:20px;font-weight:400;color:#dbe6dd}
+.row{display:flex;gap:10px;margin-top:10px}
+#main{flex:1;min-height:92px;border-radius:16px;font-size:32px;font-weight:700;background:#ffd366;color:#14241e}
+#main.stop{background:#c4281c;color:#fff}
+.vol{flex:0 0 84px;border-radius:16px;background:#fff;color:#14241e;font-size:20px;font-weight:700;line-height:1.2}
+.vol i{display:block;font-style:normal;font-size:36px;line-height:1}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>แตะสถานีที่อยากฟัง</h1>
+<div id="groups"></div>
+</main>
+<div id="bar"><div id="in">
+  <div id="msg" role="status" aria-live="polite"></div>
+  <div class="row">
+    <button class="vol" id="down"><i>−</i>เบาลง</button>
+    <button id="main"></button>
+    <button class="vol" id="up"><i>+</i>ดังขึ้น</button>
+  </div>
+</div></div>
+<audio id="au" preload="none"></audio>
+<script src="hls.min.js"></script>
+<script src="stations.js"></script>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)}, au=$('au');
+  var all=[], hls=null, wanted=false, state='idle', fails=0, timer=null, lastT=0, lastMove=0;
+  function load(k){try{return localStorage.getItem(k)}catch(e){return null}}
+  function save(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+
+  STATIONS.forEach(function(g){
+    var h=document.createElement('h2'), l=document.createElement('div');
+    h.textContent=g.group; l.className='list';
+    g.items.forEach(function(s){
+      all.push(s);
+      var b=document.createElement('button'), n=document.createElement('b'), t=document.createElement('span');
+      b.className='st'; n.textContent=s.no; t.textContent=s.name;
+      b.append(n,t); b.onclick=function(){play(s)}; s.el=b; l.append(b);
+    });
+    $('groups').append(h,l);
+  });
+  var cur=all.find(function(s){return s.id===load('radio_last')})||all[0];
+
+  function render(){
+    all.forEach(function(s){s.el.setAttribute('aria-pressed', String(wanted&&s===cur))});
+    var sub={idle:'กดปุ่มสีเหลืองเพื่อฟัง',loading:'กำลังเปิด รอสักครู่',playing:'กำลังเล่นอยู่',
+             retry:'สัญญาณขาด กำลังต่อให้ใหม่',error:'ช่องนี้เปิดไม่ได้ตอนนี้ ลองช่องอื่นก่อน'}[state];
+    $('msg').textContent=cur.name;
+    var sm=document.createElement('small'); sm.textContent=sub; $('msg').append(sm);
+    $('main').textContent=wanted?'หยุด':'ฟัง';
+    $('main').className=wanted?'stop':'';
+  }
+  function release(){
+    clearTimeout(timer);
+    if(hls){hls.destroy();hls=null}
+    au.pause(); au.removeAttribute('src'); au.load();
+  }
+  // Safari เล่น HLS เองได้และเล่นต่อตอนล็อกจอได้ดีกว่า ที่เหลือใช้ hls.js
+  var apple=/Apple/.test(navigator.vendor)&&au.canPlayType('application/vnd.apple.mpegurl');
+  function connect(){
+    release(); lastT=0; lastMove=Date.now();
+    var u=cur.url;
+    if(/\.m3u8/.test(u)&&!apple&&window.Hls&&Hls.isSupported()){
+      hls=new Hls(); hls.loadSource(u); hls.attachMedia(au);
+      hls.on(Hls.Events.ERROR,function(_,d){if(d.fatal)again()});
+    } else au.src=u;
+    var p=au.play();
+    if(p)p.catch(function(e){ if(e.name==='NotAllowedError')stop(); });
+  }
+  function again(){
+    if(!wanted)return;
+    fails++;
+    if(fails>8){wanted=false;state='error';release();render();return}
+    state='retry';render();clearTimeout(timer);
+    timer=setTimeout(connect,Math.min(1000*fails,8000));
+    lastMove=Date.now()+9000;
+  }
+  function play(s){
+    if(wanted&&s===cur&&state==='playing')return;
+    cur=s;wanted=true;fails=0;state='loading';save('radio_last',s.id);connect();render();
+    if('mediaSession' in navigator&&window.MediaMetadata)
+      navigator.mediaSession.metadata=new MediaMetadata({title:s.name,artist:'วิทยุของบ้านเรา',artwork:[{src:'icon.png',sizes:'512x512',type:'image/png'}]});
+  }
+  function stop(){wanted=false;state='idle';release();render()}
+
+  au.addEventListener('playing',function(){if(wanted){state='playing';render()}});
+  au.addEventListener('error',function(){if(wanted&&!hls&&au.getAttribute('src'))again()});
+  au.addEventListener('ended',again);
+  // เสียงไม่เดินเกิน 15 วินาที = หลุด ต่อใหม่เอง
+  setInterval(function(){
+    if(!wanted)return;
+    if(au.currentTime!==lastT){lastT=au.currentTime;lastMove=Date.now();if(lastT>5)fails=0;return}
+    if(au.paused&&state==='playing'){stop();return} // มีสายเข้า/ถอดหูฟัง
+    if(Date.now()-lastMove>15000)again();
+  },1000);
+  window.addEventListener('online',function(){if(wanted&&state==='retry')connect()});
+  if('mediaSession' in navigator){
+    navigator.mediaSession.setActionHandler('play',function(){play(cur)});
+    navigator.mediaSession.setActionHandler('pause',stop);
+  }
+
+  $('main').onclick=function(){wanted?stop():play(cur)};
+  // iPhone ไม่ให้เว็บปรับเสียง ซ่อนปุ่มไว้ ใช้ปุ่มข้างเครื่องแทน
+  au.volume=.5;
+  if(/iP(hone|ad|od)/.test(navigator.userAgent)||(apple&&navigator.maxTouchPoints>1)||au.volume!==.5){$('up').hidden=$('down').hidden=true}
+  else{
+    var v=parseFloat(load('radio_vol')); au.volume=v>=.2&&v<=1?v:1;
+    var ch=function(d){au.volume=Math.max(.2,Math.min(1,Math.round((au.volume+d)*10)/10));save('radio_vol',au.volume)};
+    $('up').onclick=function(){ch(.2)}; $('down').onclick=function(){ch(-.2)};
+  }
+  render();
+})();
+</script>
+</body>
+</html>
